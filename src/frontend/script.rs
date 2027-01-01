@@ -102,6 +102,37 @@ fn is_case(name: &str) -> bool {
         })
 }
 
+// TypeScript accepts primitive names as tuple labels. The grammar can
+// misread them as types. Retry only these error nodes with a byte-preserving
+// identifier substitution so every span still indexes the original text.
+fn retry_tuple_labels(
+    parser: &mut Parser,
+    tree: tree_sitter::Tree,
+    text: &str,
+) -> tree_sitter::Tree {
+    let mut replacement = None;
+    let mut stack = vec![tree.root_node()];
+    while let Some(node) = stack.pop() {
+        if node.is_error()
+            && node.parent().is_some_and(|p| p.kind() == "tuple_type")
+            && node
+                .named_child(0)
+                .is_some_and(|v| v.kind() == "predefined_type")
+            && let Some(name) = text[node.byte_range()].strip_suffix(':')
+            && name.trim().bytes().all(|c| c.is_ascii_alphabetic())
+        {
+            let bytes = replacement.get_or_insert_with(|| text.as_bytes().to_vec());
+            bytes[node.start_byte()] = b'_';
+        } else {
+            let mut cursor = node.walk();
+            stack.extend(node.children(&mut cursor).filter(|n| n.has_error()));
+        }
+    }
+    replacement
+        .and_then(|s| parser.parse(s, None))
+        .unwrap_or(tree)
+}
+
 impl Frontend for Script<'_> {
     fn parse(&mut self, path: &Path, text: &str, file: &mut File) -> Result<()> {
         let parser = if file.language == "javascript" {
@@ -113,7 +144,12 @@ impl Frontend for Script<'_> {
         };
         let tree = parser
             .parse(text, None)
-            .context("TypeScript parser cancelled")?;
+            .context("script parser cancelled")?;
+        let tree = if file.language == "typescript" && tree.root_node().has_error() {
+            retry_tuple_labels(parser, tree, text)
+        } else {
+            tree
+        };
         let mut cursor = tree.walk();
         loop {
             let node = cursor.node();
