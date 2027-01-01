@@ -1,4 +1,4 @@
-use super::{File, Frontend, Index, Link};
+use crate::model::{File, Frontend, Index, Link};
 use anyhow::Result;
 use std::{
     collections::{BTreeMap, VecDeque},

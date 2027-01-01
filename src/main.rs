@@ -1,6 +1,7 @@
 mod analysis;
 mod frontend;
 mod history;
+mod model;
 mod network;
 mod report;
 mod stats;

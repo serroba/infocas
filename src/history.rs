@@ -1,6 +1,6 @@
 //! A bounded read of the Git log. File names are NUL separated, including on
 //! platforms where Git would otherwise quote non-ASCII paths.
-use crate::frontend::File;
+use crate::model::File;
 use serde::Serialize;
 use std::{collections::HashMap, path::Path, process::Command};
 

@@ -1,6 +1,6 @@
 use crate::{
-    frontend::{File, Project, entropy},
     history::History,
+    model::{File, Project, entropy},
     network::{self, Network},
     stats::{self, Distribution, describe},
 };

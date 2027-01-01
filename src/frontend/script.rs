@@ -1,5 +1,5 @@
-use super::{File, Frontend, Index, Link};
-use anyhow::{Context, Result, ensure};
+use crate::model::{File, Frontend, Index, Link, syntax_check};
+use anyhow::{Context, Result};
 use std::path::{Component, Path};
 use tree_sitter::{Node, Parser};
 
@@ -177,11 +177,7 @@ impl Frontend for Script<'_> {
             }
             while !cursor.goto_next_sibling() {
                 if !cursor.goto_parent() {
-                    ensure!(
-                        !tree.root_node().has_error(),
-                        "syntax errors, partial script analysis"
-                    );
-                    return Ok(());
+                    return syntax_check(tree.root_node(), file.language);
                 }
             }
         }

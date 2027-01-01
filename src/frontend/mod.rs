@@ -4,55 +4,10 @@ mod generic;
 mod rust;
 mod script;
 
+use crate::model::{File, Frontend, Index, Project, entropy};
 use anyhow::{Context, Result, ensure};
 use ignore::WalkBuilder;
-use serde::Serialize;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fs,
-    path::{Path, PathBuf},
-};
-
-#[derive(Serialize, Default)]
-pub struct File {
-    pub path: String,
-    pub language: &'static str,
-    pub test_only: bool,
-    pub production_lines: usize,
-    pub test_lines: usize,
-    pub production_bits_per_byte: Option<f64>,
-    pub test_bits_per_byte: Option<f64>,
-    pub functions: Vec<usize>,
-    pub types: Vec<usize>,
-    pub cases: Vec<usize>,
-    pub interfaces: usize,
-    pub injection_candidates: usize,
-    pub touches: Option<usize>,
-    #[serde(skip)]
-    pub links: BTreeSet<Link>,
-    #[serde(skip)]
-    pub test_ranges: Vec<std::ops::Range<usize>>,
-}
-
-#[derive(PartialOrd, Ord, PartialEq, Eq)]
-pub struct Link {
-    pub to: usize,
-    pub test: bool,
-    pub kind: &'static str,
-}
-
-pub struct Project {
-    pub files: Vec<File>,
-    pub warnings: Vec<String>,
-    pub generated_skipped: usize,
-    pub production_bytes: [usize; 256],
-    pub test_bytes: [usize; 256],
-}
-
-type Index = BTreeMap<PathBuf, usize>;
-trait Frontend {
-    fn parse(&mut self, path: &Path, text: &str, file: &mut File) -> Result<()>;
-}
+use std::{collections::BTreeMap, fs, path::Path};
 
 fn keep(name: &str) -> bool {
     !matches!(
@@ -274,18 +229,4 @@ pub fn scan(root: &Path, language: &str) -> Result<Project> {
         }
     }
     Ok(project)
-}
-
-pub fn entropy(counts: &[usize]) -> Option<f64> {
-    let n = counts.iter().sum::<usize>() as f64;
-    (n > 0.).then(|| {
-        counts
-            .iter()
-            .filter(|&&x| x > 0)
-            .map(|&x| {
-                let p = x as f64 / n;
-                -p * p.log2()
-            })
-            .sum()
-    })
 }

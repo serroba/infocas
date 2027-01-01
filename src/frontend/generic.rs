@@ -1,6 +1,6 @@
 //! Tree-sitter adapters for conventional file, package and namespace layouts.
-use super::{File, Frontend, Index, Link};
-use anyhow::{Context, Result, ensure};
+use crate::model::{File, Frontend, Index, Link, syntax_check};
+use anyhow::{Context, Result};
 use std::{
     collections::BTreeMap,
     fs,
@@ -311,12 +311,7 @@ impl Frontend for Generic<'_> {
             }
             while !cursor.goto_next_sibling() {
                 if !cursor.goto_parent() {
-                    ensure!(
-                        !tree.root_node().has_error(),
-                        "syntax errors, partial {} analysis",
-                        file.language
-                    );
-                    return Ok(());
+                    return syntax_check(tree.root_node(), file.language);
                 }
             }
         }
