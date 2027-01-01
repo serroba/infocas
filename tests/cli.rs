@@ -82,6 +82,8 @@ fn ci_compares_reports_and_keeps_diagnostics_on_failure() {
     assert_eq!(r["metrics"]["cyclic_files"], 2);
     assert_eq!(r["network"]["depth"], 1);
     assert_eq!(r["network"]["average_path"], 1.);
+    assert_eq!(r["change"]["edges_per_file_before"], 0.5);
+    assert_eq!(r["change"]["edges_per_file_now"], 1.0);
     assert_eq!(r["structure"]["production_edges"], 2);
     assert!(
         fs::read_to_string(root.join("graph.dot"))

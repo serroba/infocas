@@ -117,6 +117,19 @@ pub fn render(r: &Report, markdown: bool, fractal: bool) -> String {
         pct(ratio(t.linked_low_fan_out, linked)),
         pct(ratio(t.other_low_fan_out, count - linked))
     );
+    if let (Some(a), Some(b)) = (
+        ratio(t.linked_low_fan_out, linked),
+        ratio(t.other_low_fan_out, count - linked),
+    ) {
+        let observation = if a > b {
+            "Low fan-out is more common among test-linked files. Check whether explicit seams help isolate behavior."
+        } else if a < b {
+            "Tests reach more highly connected files disproportionately. Check whether their setup spans too many boundaries."
+        } else {
+            "Both groups have the same low fan-out share."
+        };
+        line!("{bullet}{observation}");
+    }
     if let Some(g) = &r.history {
         line!(
             "{bullet}Git · {} of {} production commits also touched tests ({} total commits, {} touching mixed files).",
@@ -142,6 +155,15 @@ pub fn render(r: &Report, markdown: bool, fractal: bool) -> String {
         "{bullet}{} of edges cross communities. Shared dependencies can save implementation work but widen change impact.",
         pct(ratio(s.cross_community_edges, edges))
     );
+    if let Some(change) = &r.change {
+        line!(
+            "{bullet}Since baseline · {} → {count} production files · {} → {edges} dependencies · {} → {} edges per file",
+            change.files_before,
+            change.edges_before,
+            num(change.edges_per_file_before),
+            num(change.edges_per_file_now)
+        );
+    }
     for hub in s.hubs.iter().take(3) {
         line!(
             "{bullet}{} · {} direct users · {} total dependents · {} · {} touches",
@@ -185,7 +207,7 @@ pub fn render(r: &Report, markdown: bool, fractal: bool) -> String {
     }
     line!("\n{h}Information and boundaries\n");
     line!(
-        "{bullet}Byte entropy · production {} · tests {} bits/byte. This measures text diversity, not maintenance effort.",
+        "{bullet}Byte entropy · production {} · tests {} bits/byte. Text diversity and dependency spread measure different properties.",
         num(r.production_bits_per_byte),
         num(r.test_bits_per_byte)
     );
@@ -205,7 +227,7 @@ pub fn render(r: &Report, markdown: bool, fractal: bool) -> String {
             x.fan_out
         );
     }
-    if let Some(x) = regions.iter().find(|x| x.destinations == 1) {
+    if let Some(x) = regions.iter().rev().find(|x| x.destinations == 1) {
         line!(
             "{bullet}Focused · {} · {} links to one directory (0 bits)",
             x.path,

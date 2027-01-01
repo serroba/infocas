@@ -26,7 +26,18 @@ pub struct Report {
     pub production_ids: Vec<usize>,
     pub files: Vec<File>,
     pub edges: Vec<Edge>,
+    pub change: Option<Change>,
     pub violations: Vec<String>,
+}
+
+/// Observed movement between two snapshots, independent of the
+/// cross-sectional fit across directories.
+#[derive(Serialize)]
+pub struct Change {
+    pub files_before: usize,
+    pub edges_before: usize,
+    pub edges_per_file_before: Option<f64>,
+    pub edges_per_file_now: Option<f64>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -105,7 +116,11 @@ pub struct Structure {
 }
 
 pub fn ratio(a: usize, b: usize) -> Option<f64> {
-    (b != 0).then(|| a as f64 / b as f64)
+    if b == 0 {
+        None
+    } else {
+        Some(a as f64 / b as f64)
+    }
 }
 fn dir(file: &File) -> &str {
     file.path.rsplit_once('/').map_or(".", |p| p.0)
@@ -358,6 +373,7 @@ pub fn analyze(
         production_ids,
         files,
         edges,
+        change: None,
         violations: vec![],
     }
 }

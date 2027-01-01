@@ -204,7 +204,11 @@ fn paths(adj: &[Vec<usize>]) -> (Option<f64>, usize, usize) {
         }
     }
     (
-        (pairs > 0).then(|| sum as f64 / pairs as f64),
+        if pairs == 0 {
+            None
+        } else {
+            Some(sum as f64 / pairs as f64)
+        },
         sources.len(),
         pairs,
     )

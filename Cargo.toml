@@ -2,7 +2,7 @@
 name = "infocas"
 version = "0.1.0"
 edition = "2024"
-description = "Explore Rust repositories as evolving dependency networks"
+description = "Explore software projects as evolving dependency networks"
 
 [dependencies]
 anyhow = "1"

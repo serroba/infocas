@@ -6,7 +6,7 @@ mod network;
 mod report;
 mod stats;
 
-use analysis::{Metrics, Report};
+use analysis::{Change, Metrics, Report, ratio};
 use anyhow::{Context, Result, ensure};
 use clap::Parser;
 use serde::Deserialize;
@@ -65,6 +65,13 @@ struct Baseline {
     schema: u8,
     language_filter: String,
     metrics: Metrics,
+    production_ids: Vec<usize>,
+    structure: BaselineStructure,
+}
+
+#[derive(Deserialize)]
+struct BaselineStructure {
+    production_edges: usize,
 }
 
 fn gates(args: &Args, r: &mut Report) -> Result<()> {
@@ -83,6 +90,14 @@ fn gates(args: &Args, r: &mut Report) -> Result<()> {
             previous.schema == r.schema && previous.language_filter == r.language_filter,
             "baseline must have the same schema and language filter"
         );
+        let files_before = previous.production_ids.len();
+        let edges_before = previous.structure.production_edges;
+        r.change = Some(Change {
+            files_before,
+            edges_before,
+            edges_per_file_before: ratio(edges_before, files_before),
+            edges_per_file_now: ratio(r.structure.production_edges, r.production_ids.len()),
+        });
         let m = previous.metrics;
         bounds.push((
             Some(m.max_fan_out),
