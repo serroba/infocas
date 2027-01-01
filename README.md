@@ -130,3 +130,7 @@ cargo clippy --locked --all-targets --all-features -- -D warnings
 cargo test --locked --all-features
 cargo run --locked -- . --no-git --strict --max-cyclic-files 0
 ```
+
+## License
+
+infocas is licensed under the [Apache License, Version 2.0](LICENSE).
